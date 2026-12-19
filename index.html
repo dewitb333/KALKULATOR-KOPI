@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kalkulator FOB Ekspor Kopi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f1;--surface:#fff;--ink:#1c2420;--mute:#5d6b63;--line:#d5ddd6;--acc:#1f5c4e;--acc-ink:#f2f7f4;--acc-soft:#c9e0d6;--warn:#8a5a12;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--surface:#1a221e;--ink:#e6ece8;--mute:#93a39a;--line:#2d3a33;--acc:#7fc4ad;--acc-ink:#0f1a15;--acc-soft:#1f3a31;--warn:#e0b567;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121815;--surface:#1a221e;--ink:#e6ece8;--mute:#93a39a;--line:#2d3a33;--acc:#7fc4ad;--acc-ink:#0f1a15;--acc-soft:#1f3a31;--warn:#e0b567;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px;max-width:60ch}
+.grid{display:grid;gap:20px;grid-template-columns:1fr}
+@media(min-width:860px){.grid{grid-template-columns:1.15fr .85fr;align-items:start}.res{position:sticky;top:16px}.bar{display:none}}
+fieldset{border:0;border-top:2px solid var(--acc);margin:0 0 18px;padding:10px 0 0;min-width:0}
+legend{font-weight:700;padding:0 8px 0 0;font-size:1.02rem}
+.row{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row label{font-size:.95rem}
+.row small{display:block;color:var(--mute);font-size:.78rem}
+input[type=number]{width:100%;font:inherit;text-align:right;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:.92rem}
+.opt input{margin-top:5px}
+.res{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.hero{background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:16px;margin-bottom:14px}
+.hero .k{font-size:.85rem;opacity:.85}
+.hero .v{font-size:2.3rem;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.hero .s{font-size:.9rem;margin-top:4px}
+dl{margin:0}
+.r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.r dt{color:var(--mute);font-size:.92rem}
+.r dd{margin:0;font-weight:500;text-align:right}
+.r.b dd{font-weight:700}
+.note{font-size:.8rem;color:var(--mute);margin:12px 0 0}
+.neg{color:var(--warn)}
+button{font:inherit;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:8px 14px;cursor:pointer;margin-top:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--acc);color:var(--acc-ink);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:baseline}
+.bar b{font-size:1.25rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Kalkulator FOB ekspor kopi</h1>
+<p class="sub">Isi angka sesuai kondisi Anda. Hasil berubah langsung. Angka awal hanya contoh, ganti semuanya.</p>
+<div class="grid">
+<form id="f" onsubmit="return false" autocomplete="off"></form>
+<aside class="res" aria-live="polite">
+<div class="hero"><div class="k">Harga FOB per kg</div><div class="v" id="hUsd">-</div><div class="s" id="hRp">-</div></div>
+<dl id="out"></dl>
+<p class="note">Margin dihitung dari dasar yang Anda pilih. Asuransi CIF memakai 110% dari nilai CFR. Kalkulator ini alat bantu hitung, bukan penawaran resmi. Cek tarif sebenarnya ke undername dan forwarder.</p>
+<button type="button" id="reset">Setel ulang ke contoh</button>
+</aside>
+</div>
+</main>
+<div class="bar"><span>FOB per kg</span><b id="bUsd">-</b></div>
+<script>
+const G=[
+["Volume dan kurs",[
+["kg","Volume bersih dikirim","kg",1000],
+["susut","Susut atau cacat saat sortir","%",0,"Kopi yang dibeli lebih banyak agar volume bersih terpenuhi"],
+["kurs","Kurs USD ke Rupiah","Rp",18400]]],
+["Biaya kopi",[
+["beli","Harga beli kopi","Rp per kg",70000],
+["sortir","Sortir dan kemasan","Rp per kg",2000],
+["over","Overhead gudang","Rp per kg",1000]]],
+["Biaya ekspor (total per pengiriman)",[
+["truck","Trucking","Rp",2000000],
+["stuf","Stuffing dan THC","Rp",1500000],
+["under","Sewa undername","Rp",1500000],
+["dok","Dokumen (PEB, SKA)","Rp",1000000],
+["kar","Karantina dan fitosanitari","Rp",800000],
+["fum","Fumigasi","Rp",700000],
+["bea","Bea keluar atau pungutan","Rp",0,"Isi 0 jika tidak ada"],
+["lain","Biaya lain","Rp",0]]],
+["Margin",[
+["mar","Margin yang diinginkan","%",10],
+["buf","Penyangga harga dan kurs","%",0,"Ditambahkan di atas harga akhir"]]],
+["Untuk CFR dan CIF (opsional)",[
+["frt","Freight total","USD",0],
+["ins","Tarif asuransi","%",0.3]]]
+];
+const f=document.getElementById("f");
+G.forEach(([t,items],gi)=>{
+ const fs=document.createElement("fieldset");
+ fs.innerHTML="<legend>"+t+"</legend>";
+ items.forEach(([id,l,u,v,h])=>{
+  const r=document.createElement("div");r.className="row";
+  r.innerHTML='<label for="'+id+'">'+l+' <small>'+u+(h?" - "+h:"")+'</small></label><input type="number" id="'+id+'" step="any" min="0" inputmode="decimal" value="'+v+'">';
+  fs.appendChild(r);
+ });
+ if(gi===3){
+  fs.insertAdjacentHTML("beforeend",'<label class="opt"><input type="radio" name="basis" value="pokok" checked><span>Margin dari biaya kopi saja, biaya ekspor ditambahkan setelahnya</span></label><label class="opt"><input type="radio" name="basis" value="total"><span>Margin dari seluruh biaya (kopi dan ekspor)</span></label>');
+ }
+ f.appendChild(fs);
+});
+const $=id=>document.getElementById(id);
+const n=id=>Math.max(0,parseFloat($(id).value)||0);
+const rp=x=>"Rp"+Math.round(x).toLocaleString("id-ID");
+const us=x=>"USD "+x.toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+ const kg=n("kg"),sus=Math.min(n("susut"),99),kurs=n("kurs")||1;
+ const kgBeli=kg/(1-sus/100);
+ const pokok=kgBeli*n("beli")+kg*(n("sortir")+n("over"));
+ const eks=["truck","stuf","under","dok","kar","fum","bea","lain"].reduce((a,i)=>a+n(i),0);
+ const m=n("mar")/100,b=n("buf")/100;
+ const basis=document.querySelector("input[name=basis]:checked").value;
+ let fob,exw;
+ if(basis==="pokok"){exw=pokok*(1+m);fob=(exw+eks)*(1+b);}
+ else{fob=(pokok+eks)*(1+m)*(1+b);exw=fob-eks;}
+ const k=kg||1,fobKg=fob/k,usdKg=fobKg/kurs,usdTot=fob/kurs;
+ const cfr=usdKg+n("frt")/k,cif=cfr+cfr*1.1*n("ins")/100;
+ const laba=fob-pokok-eks,lm=fob?laba/fob*100:0;
+ const rows=[
+ ["Biaya kopi per kg bersih",rp(pokok/k)],
+ ["Biaya ekspor per kg",rp(eks/k)],
+ ["Total biaya per kg",rp((pokok+eks)/k)],
+ ["EXW per kg",rp(exw/k)],
+ ["FOB per kg",rp(fobKg),1],
+ ["Total nilai FOB",us(usdTot)+" ("+rp(fob)+")",1],
+ ["CFR per kg",us(cfr)],
+ ["CIF per kg",us(cif)],
+ ["Laba kotor total",rp(laba),0,laba<0],
+ ["Margin dari harga jual",lm.toFixed(1)+"%",0,lm<0],
+ ["Porsi biaya ekspor dari nilai FOB",(fob?eks/fob*100:0).toFixed(1)+"%"]
+ ];
+ $("out").innerHTML=rows.map(r=>'<div class="r'+(r[2]?" b":"")+'"><dt>'+r[0]+'</dt><dd'+(r[3]?' class="neg"':"")+'>'+r[1]+'</dd></div>').join("");
+ $("hUsd").textContent=us(usdKg);$("hRp").textContent=rp(fobKg)+" per kg, "+kg.toLocaleString("id-ID")+" kg";
+ $("bUsd").textContent=us(usdKg);
+}
+f.addEventListener("input",calc);
+$("reset").addEventListener("click",()=>{G.forEach(g=>g[1].forEach(i=>$(i[0]).value=i[3]));document.querySelector("input[name=basis][value=pokok]").checked=true;calc();});
+calc();
+</script>
+</body>
+</html>
